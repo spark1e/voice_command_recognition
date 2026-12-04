@@ -2853,44 +2853,44 @@
   ],
   "environment": {
     "generated_model": {
-      "generated_time": "2026-12-03T22:21:13-0800",
+      "generated_time": "2026-12-04T13:38:27-0800",
       "model_files": [
         {
           "name": "network_data_params.h",
-          "signature": "0x7cea44703aa71e6f8bb15c15e5c020b3"
+          "signature": "0xf5bd51443f58a5ab2db0408dbadeb089"
         },
         {
           "name": "network_data_params.c",
-          "signature": "0x6cda3fbcc5af267523dfeb93c9149603"
+          "signature": "0x13120423081f4f314d7299ebb38f325b"
         },
         {
           "name": "network_data.h",
-          "signature": "0x95905119c1c79dc26c6d8e125ea6ae46"
+          "signature": "0x43e8507084aef99e1ef15103aa815e69"
         },
         {
           "name": "network_data.c",
-          "signature": "0x68b8fae9e1ec6d57f6da3a4a270f3165"
+          "signature": "0xa55b05d9d5e12a6c9e78c82bc444a363"
         },
         {
           "name": "network_config.h",
-          "signature": "0xe57178bd8f84c2417777e403c5fac147"
+          "signature": "0x297e6b46d2d6b04e93b113b7b3ab72fe"
         },
         {
           "name": "network.h",
-          "signature": "0x11cf5133558e9f2a4668cce63c1ce11e"
+          "signature": "0xf9d58e8eed3bba394c9ce6b27ff122a5"
         },
         {
           "name": "network.c",
-          "signature": "0x75e94d26c66056e7fb369ea2866fa976"
+          "signature": "0x1e69b3334b99b0bcbcceaeb6c40cf2a0"
         }
       ],
       "name": "network"
     },
-    "network_signature": "0x3c55903a9ab59198",
+    "network_signature": "0x4de61f11de5be21a",
     "test_name": "",
     "tools": [
       {
-        "arguments": "generate --target stm32l4 --name network -m C:/Users/Volni/Documents/PyCharm/HW_inj/speech_commands/models/ds_cnn_s_int8.tflite --compression none --verbosity 1 --workspace C:/Users/Volni/AppData/Local/Temp/mxAI_workspace1535760671621004124131937534988295 --output C:/Users/Volni/.stm32cubemx/network_output",
+        "arguments": "generate --target stm32l4 --name network -m C:/Users/Volni/Documents/PyCharm/HW_inj/speech_commands/models/ds_cnn_s_int8.tflite --compression none --verbosity 1 --workspace C:/Users/Volni/AppData/Local/Temp/mxAI_workspace174588574340011525672299839454529 --output C:/Users/Volni/.stm32cubemx/network_output",
         "environment": [
           "STATS_TYPE=X-CUBE-AI"
         ],

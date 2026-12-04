@@ -4,6 +4,7 @@
 #include "main.h"
 #include "sai.h"
 #include "usart.h"
+#include "oled.h"
 #include <string.h>
 
 /* ----------------------------- Settings ----------------------------- */
@@ -253,6 +254,8 @@ static void send_word(void)
     return;
   }
 
+
+
   p = put_str(line, FW_TAG " heard: ");
   if (result.tenths[result.best] < (REC_SURE_PERCENT * 10U))
   {
@@ -271,6 +274,23 @@ static void send_word(void)
   }
   p = put_str(p, "\r\n");
   uart_send((const uint8_t *)line, (uint32_t)(p - line));
+
+  /* OLED: the word in large letters, the probability below it. */
+  {
+    char  small[32];
+    char *q    = small;
+    int   sure = (result.tenths[result.best] >= (REC_SURE_PERCENT * 10U));
+
+    if (!sure)
+    {
+      q = put_str(q, kws_label(result.best));
+      *q++ = ' ';
+    }
+    q = put_tenths(q, result.tenths[result.best]);
+    q = put_str(q, " %");
+    *q = '\0';
+    oled_show(sure ? kws_label(result.best) : "not sure", small);
+  }
 
   p = put_str(line, FW_TAG " scores %: ");
   for (uint32_t c = 0U; c < KWS_CLASSES; c++)
@@ -422,6 +442,12 @@ void recorder_init(void)
 
   uart_text("\r\nvoice_commands recorder ready (" FW_TAG "). Press the blue button.\r\n");
 
+  if (oled_init() != 0)
+  {
+    uart_text("OLED not found on I2C1. Check the wiring.\r\n");
+  }
+  oled_show("ready", "press the button");
+
 #if REC_USE_KWS
   kws_status = kws_init();
   if (kws_status != 0)
@@ -443,7 +469,17 @@ void recorder_init(void)
 
 void recorder_task(void)
 {
-  if (state == REC_READY_TO_SEND)
+	  /* OLED: show "listening" once, when a recording starts. */
+	  static rec_state_t shown_state = REC_IDLE;
+	  rec_state_t        now_state   = state;
+
+	  if ((now_state == REC_RECORDING) && (shown_state != REC_RECORDING))
+	  {
+		oled_show("listening", "speak now");
+	  }
+	  shown_state = now_state;
+
+	if (state == REC_READY_TO_SEND)
   {
 #if REC_USE_KWS
     send_word();        /* the word first: it takes 0.2 s, the audio 2.8 s */

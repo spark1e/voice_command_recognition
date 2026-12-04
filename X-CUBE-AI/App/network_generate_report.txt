@@ -1,6 +1,6 @@
 ST Edge AI Core v2.2.0-20266 2adc00962
-Created date          : 2026-12-03 22:21:16
-Parameters            : generate --target stm32l4 --name network -m C:/Users/Volni/Documents/PyCharm/HW_inj/speech_commands/models/ds_cnn_s_int8.tflite --compression none --verbosity 1 --workspace C:/Users/Volni/AppData/Local/Temp/mxAI_workspace1535760671621004124131937534988295 --output C:/Users/Volni/.stm32cubemx/network_output
+Created date          : 2026-12-04 13:38:30
+Parameters            : generate --target stm32l4 --name network -m C:/Users/Volni/Documents/PyCharm/HW_inj/speech_commands/models/ds_cnn_s_int8.tflite --compression none --verbosity 1 --workspace C:/Users/Volni/AppData/Local/Temp/mxAI_workspace174588574340011525672299839454529 --output C:/Users/Volni/.stm32cubemx/network_output
 
 Exec/report summary (generate)
 ---------------------------------------------------------------------------------------------------------------------------------
@@ -11,7 +11,7 @@ compression        :   none
 options            :   allocate-inputs, allocate-outputs                                                                         
 optimization       :   balanced                                                                                                  
 target/series      :   stm32l4                                                                                                   
-workspace dir      :   C:\Users\Volni\AppData\Local\Temp\mxAI_workspace1535760671621004124131937534988295                        
+workspace dir      :   C:\Users\Volni\AppData\Local\Temp\mxAI_workspace174588574340011525672299839454529                         
 output dir         :   C:\Users\Volni\.stm32cubemx\network_output                                                                
 model_fmt          :   ss/sa per channel                                                                                         
 model_name         :   ds_cnn_s_int8                                                                                             
