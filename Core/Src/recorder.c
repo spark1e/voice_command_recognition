@@ -1,5 +1,6 @@
 #include "recorder.h"
 #include "audio_capture.h"
+#include "kws.h"
 #include "main.h"
 #include "sai.h"
 #include "usart.h"
@@ -32,12 +33,25 @@
 #define REC_START_DELAY_BLOCKS  0U
 #endif
 
+/* The model gives every word a probability. If the best one is below this
+   value, the answer is printed as "not sure". */
+#ifndef REC_SURE_PERCENT
+#define REC_SURE_PERCENT        50U
+#endif
+
 #define REC_DEBOUNCE_MS         300U   /* ignore presses right after a recording */
 #define REC_TIMEOUT_MS          3000U  /* no audio blocks for this long = error  */
 #define UART_CHUNK_BYTES        1024U
 
-/* Shown in every self check line, so the PC log tells which firmware runs. */
-#define FW_TAG                  "fw3"
+/* Shown in every text line, so the PC log tells which firmware runs. */
+#define FW_TAG                  "fw5"
+
+/* The keyword model needs exactly 1 s of int16 samples. */
+#if (REC_SEND_RAW32 == 0) && (REC_SAMPLES == KWS_SAMPLES)
+#define REC_USE_KWS             1
+#else
+#define REC_USE_KWS             0
+#endif
 
 /* The microphone data line (SAI1_SD_A) is on PC3. */
 #define SD_PIN_PORT             GPIOC
@@ -69,6 +83,10 @@ static uint32_t             idle_since_ms;
 static volatile uint32_t    sd_reads;    /* direct reads of the SD pin        */
 static volatile uint32_t    sd_high;     /* how many of them were high        */
 static audio_stats_t        rec_stats;   /* what the SAI stored, per I2S slot */
+
+#if REC_USE_KWS
+static int                  kws_status;  /* result of kws_init(): 0 = model runs */
+#endif
 
 /* ------------------------------ UART -------------------------------- */
 
@@ -198,6 +216,86 @@ static void send_report(void)
   uart_send((const uint8_t *)line, (uint32_t)(p - line));
 }
 
+/* ------------------------- Keyword recognition ----------------------- */
+
+#if REC_USE_KWS
+
+static char *put_tenths(char *p, uint32_t tenths)
+{
+  p = put_dec(p, tenths / 10U);
+  *p++ = '.';
+  return put_dec(p, tenths % 10U);
+}
+
+/*
+ * Runs the model on the recording and prints three text lines:
+ *   line 1: the word and its probability
+ *   line 2: the probability of every class
+ *   line 3: how long the features and the model took
+ */
+static void send_word(void)
+{
+  static kws_result_t result;
+  char                line[200];
+  char               *p;
+  int                 status;
+
+  if (kws_status != 0)
+  {
+    uart_text(FW_TAG " ERROR: the model did not start, no word.\r\n");
+    return;
+  }
+
+  status = kws_classify(rec_buf, &result);
+  if (status != 0)
+  {
+    uart_text(FW_TAG " ERROR: the model could not run.\r\n");
+    return;
+  }
+
+  p = put_str(line, FW_TAG " heard: ");
+  if (result.tenths[result.best] < (REC_SURE_PERCENT * 10U))
+  {
+    p = put_str(p, "not sure (best guess: ");
+    p = put_str(p, kws_label(result.best));
+    *p++ = ' ';
+    p = put_tenths(p, result.tenths[result.best]);
+    p = put_str(p, " %)");
+  }
+  else
+  {
+    p = put_str(p, kws_label(result.best));
+    *p++ = ' ';
+    p = put_tenths(p, result.tenths[result.best]);
+    p = put_str(p, " %");
+  }
+  p = put_str(p, "\r\n");
+  uart_send((const uint8_t *)line, (uint32_t)(p - line));
+
+  p = put_str(line, FW_TAG " scores %: ");
+  for (uint32_t c = 0U; c < KWS_CLASSES; c++)
+  {
+    if (c > 0U)
+    {
+      p = put_str(p, ", ");
+    }
+    p = put_str(p, kws_label(c));
+    *p++ = ' ';
+    p = put_tenths(p, result.tenths[c]);
+  }
+  p = put_str(p, "\r\n");
+  uart_send((const uint8_t *)line, (uint32_t)(p - line));
+
+  p = put_str(line, FW_TAG " time: features ");
+  p = put_dec(p, result.features_ms);
+  p = put_str(p, " ms, model ");
+  p = put_dec(p, result.model_ms);
+  p = put_str(p, " ms\r\n");
+  uart_send((const uint8_t *)line, (uint32_t)(p - line));
+}
+
+#endif /* REC_USE_KWS */
+
 /*
  * Frame sent to the PC, all values little endian:
  *   bytes 0..3    "AUD1"
@@ -324,6 +422,19 @@ void recorder_init(void)
 
   uart_text("\r\nvoice_commands recorder ready (" FW_TAG "). Press the blue button.\r\n");
 
+#if REC_USE_KWS
+  kws_status = kws_init();
+  if (kws_status != 0)
+  {
+    char  line[64];
+    char *p = put_str(line, "ERROR: could not start the model, code -");
+
+    p = put_dec(p, (uint32_t)(-kws_status));
+    p = put_str(p, ".\r\n");
+    uart_send((const uint8_t *)line, (uint32_t)(p - line));
+  }
+#endif
+
   if (audio_capture_start(on_audio_block) != 0)
   {
     uart_text("ERROR: could not start SAI with DMA.\r\n");
@@ -334,6 +445,9 @@ void recorder_task(void)
 {
   if (state == REC_READY_TO_SEND)
   {
+#if REC_USE_KWS
+    send_word();        /* the word first: it takes 0.2 s, the audio 2.8 s */
+#endif
     send_recording();
     idle_since_ms = HAL_GetTick();
     state         = REC_IDLE;
